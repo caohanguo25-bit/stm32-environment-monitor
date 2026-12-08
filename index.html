@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="STM32F103C8T6 环境监测项目。查看实物演示、双传感器接线、暗光告警实测和 I²C 故障复盘。">
+  <meta name="theme-color" content="#102420">
+  <title>STM32 环境监测终端</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/capture.js"></script>
+  <script defer src="chart.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#top">STM32 <span>环境监测终端</span></a>
+      <nav aria-label="页面导航"><a href="#demo">演示</a><a href="#wiring">接线</a><a href="#measurements">实测</a><a href="#debugging">排障</a></nav>
+      <a class="repo-link" href="https://github.com/caohanguo25-bit/stm32-environment-monitor">GitHub 源码</a>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">STM32F103C8T6 · 面包板原型</p>
+          <h1>环境监测<br class="desktop-break">终端</h1>
+          <p class="hero-description">采集温湿度与相对光照，在 OLED 上显示。环境光变暗时点亮板载灯，同时通过串口记录读数和告警状态。</p>
+          <div class="actions"><a class="button primary" href="#demo">查看实物演示</a><a class="button outline" href="#measurements">查看实测曲线</a></div>
+        </div>
+        <figure class="hero-photo">
+          <img src="assets/hardware.jpg" width="720" height="650" alt="面包板原型实拍，OLED、光敏模块和开发板通过杜邦线连接">
+          <figcaption>实物联调 · OLED 与板载指示灯</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="demo" class="section wrap">
+      <div class="section-head"><h2>实物演示</h2><p>用手遮挡光敏模块，观察屏幕、板载 LED 和串口输出的变化。</p></div>
+      <div class="demo-grid">
+        <figure class="media-card">
+          <video controls muted playsinline preload="metadata" poster="assets/hardware.jpg" aria-label="OLED 和板载灯联调实拍，静音片段"><source src="assets/hardware.mp4" type="video/mp4"><a href="assets/hardware.mp4">下载实物视频</a></video>
+          <figcaption><strong>OLED 与暗光告警</strong><span>屏幕显示温湿度、光敏电压和报警状态。</span></figcaption>
+        </figure>
+        <figure class="media-card">
+          <video controls muted playsinline preload="metadata" poster="assets/terminal.jpg" aria-label="Python 终端实时串口采集，静音片段"><source src="assets/terminal.mp4" type="video/mp4"><a href="assets/terminal.mp4">下载串口视频</a></video>
+          <figcaption><strong>串口实时采集</strong><span>Python 逐行显示数据，并把接收时间与读数写入 CSV。</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="wiring" class="section wiring-section">
+      <div class="wrap">
+        <div class="section-head"><h2>接线与数据流</h2><p>OLED 和 SHT30 共享 I²C1，通过实测地址区分。光敏电阻模块的模拟输出接 ADC。</p></div>
+        <figure class="wiring-diagram" aria-label="光敏模块经 PA0 连接 STM32，SHT30 和 OLED 共用 PB6、PB7，串口经 USB 转 TTL 连接电脑">
+          <div class="signal-group">
+            <div class="device"><strong>光敏模块</strong><span>AO · PA0 / ADC1</span></div>
+            <div class="device"><strong>SHT30</strong><span>0x44 · I²C1</span></div>
+          </div>
+          <div class="diagram-core"><strong>STM32</strong><span>F103C8T6</span><small>采集 · 滞回 · 输出</small></div>
+          <div class="signal-group">
+            <div class="device"><strong>OLED</strong><span>0x3C · I²C1</span></div>
+            <div class="device"><strong>板载 LED</strong><span>PC13 · 低电平点亮</span></div>
+            <div class="device"><strong>USB‑TTL / PC</strong><span>USART1 · 115200, 8N1</span></div>
+          </div>
+        </figure>
+        <table class="wiring-table">
+          <thead><tr><th scope="col">模块</th><th scope="col">模块端</th><th scope="col">STM32 板</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">光敏模块</th><td>AO</td><td>PA0</td></tr>
+            <tr><th scope="row">SHT30 / OLED</th><td>SCL / SDA</td><td>PB6 / PB7</td></tr>
+            <tr><th scope="row">USB‑TTL</th><td>RXD / TXD / GND</td><td>PA9 / PA10 / GND</td></tr>
+            <tr><th scope="row">板载 LED</th><td>板内连接</td><td>PC13</td></tr>
+          </tbody>
+        </table>
+        <p class="quiet wiring-note">传感器与 OLED 用 3.3 V 供电，所有模块共地。SCL、SDA 经上拉接到 3.3 V，USB‑TTL 的 VCC 留空。</p>
+      </div>
+    </section>
+
+    <section id="measurements" class="section wrap">
+      <div class="section-head chart-head"><div><h2>暗光告警实测</h2><p>电压达到 2600 mV 时触发，降至 2300 mV 时解除。两条阈值之间保持前一状态。</p></div><a class="button secondary" href="assets/capture.csv" download="stm32-capture.csv">下载实测 CSV</a></div>
+      <dl class="metrics"><div><dt>连续采样</dt><dd>56 <small>条</small></dd></div><div><dt>告警采样</dt><dd>21 <small>条</small></dd></div><div><dt>有效温湿度</dt><dd>56 <small>/ 56</small></dd></div></dl>
+      <div class="chart-card">
+        <div class="chart-title"><h3>光敏电压随时间变化</h3><div class="legend"><span class="sample-legend">实测电压</span><span class="alarm-legend">报警期间</span><span class="threshold-legend">滞回阈值</span></div></div>
+        <svg id="light-chart" role="img" aria-labelledby="chart-name chart-desc" viewBox="0 0 900 320">
+          <title id="chart-name">串口采集的光敏电压曲线</title>
+          <desc id="chart-desc">56 个采样点和两条阈值线。序号 1191 以 2942 毫伏触发报警，1201 以 1528 毫伏解除报警。</desc>
+        </svg>
+        <div class="scrubber">
+          <label for="sample">查看样本</label><input id="sample" type="range" min="0" max="55" value="32">
+          <output id="sample-readout" for="sample" aria-live="polite">SEQ 1191 · 2942 mV · ALARM</output>
+        </div>
+      </div>
+      <div class="measurement-notes">
+        <p><strong>触发与解除</strong><span>SEQ 1191 的 2942 mV 触发告警，SEQ 1201 的 1528 mV 解除告警。</span></p>
+        <p><strong>数据范围</strong><span>横轴以第一条接收时间为零点。纵轴为光敏模块 AO 电压。SEQ 1212 出现一次 OLED 写入失败，随后恢复。</span></p>
+      </div>
+    </section>
+
+    <section id="debugging" class="section dark-section">
+      <div class="wrap debug-grid">
+        <div class="section-head"><p class="eyebrow">故障复盘</p><h2>SHT30 首帧正常，<br>后续 CRC 失败</h2><p>同一套接线，复位后第一帧能解码。进入周期读取后，串口反复报错。</p>
+          <pre aria-label="修复前的串口输出"><code>CMD OK
+RAW: 69 FF FF FF FF FF
+CRC FAIL</code></pre>
+        </div>
+        <dl class="debug-steps">
+          <div><dt>复现</dt><dd>从单次测量改成约每秒采样后，第一帧有效，随后多帧在首字节之后读到 FF。</dd></div>
+          <div><dt>定位</dt><dd>STM32 在读取末字节前关闭 ACK，以便发送 NACK。驱动缺少下一次读事务开始时的 ACK 恢复。</dd></div>
+          <div><dt>修复并复测</dt><dd>每次发起读取前重新开启 ACK。上板后，一次连续复测记录了 15 组有效温湿度读数。可查看 <a href="https://github.com/caohanguo25-bit/stm32-environment-monitor/blob/v1.0.0/USER/i2c_sht30.c">SHT30 驱动源码</a>。</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section wrap contribution" aria-labelledby="contribution-title">
+      <div class="section-head"><h2 id="contribution-title">项目分工与源码</h2><p>这套原型从套件例程起步，逐步完成两路采集、告警、显示和串口记录。</p></div>
+      <dl class="contribution-list">
+        <div><dt>本人完成</dt><dd>传感器接线和烧录、地址探测实测、初版光照阈值逻辑、遮挡实验、整机联调与演示录制。</dd></div>
+        <div><dt>工具与参考</dt><dd>Keil µVision、STM32 标准外设库（SPL）和套件例程。Codex 协助 I²C、SHT30、OLED 驱动整合、故障修复和 Python 记录器编写。</dd></div>
+      </dl>
+      <a class="button primary" href="https://github.com/caohanguo25-bit/stm32-environment-monitor">查看 GitHub 验收版</a>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><span>STM32 环境监测终端</span><a href="#top">回到顶部</a></footer>
+</body>
+</html>
