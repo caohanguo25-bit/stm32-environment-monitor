@@ -68,11 +68,11 @@ function drawChart() {
   }
   const points = capture.map(row => `${x(row.seconds)},${y(row.light_mv)}`).join(" ");
   svgElement(plot, "polyline", {
-    points, fill: "none", stroke: "#006a53", "stroke-width": 2.4, "stroke-linejoin": "round",
+    points, fill: "none", stroke: "#174ae0", "stroke-width": 2.4, "stroke-linejoin": "round",
   });
   cursor = svgElement(plot, "g", { "aria-hidden": "true" });
   svgElement(cursor, "line", { y1: top, y2: bottom, stroke: "#879f92", "stroke-dasharray": "3 4" });
-  svgElement(cursor, "circle", { r: 4.4, fill: "#006a53", stroke: "#fff", "stroke-width": 2 });
+  svgElement(cursor, "circle", { r: 4.4, fill: "#174ae0", stroke: "#fff", "stroke-width": 2 });
   updateSample();
 }
 
@@ -99,3 +99,27 @@ chart.addEventListener("pointermove", event => {
 });
 new ResizeObserver(drawChart).observe(chart);
 drawChart();
+{
+  const el = id => document.getElementById(id);
+  const replay = el('replay');
+  replay.max = capture.length - 1;
+  const points = capture.map(row => [6+388*row.seconds/endTime,76-70*(row.light_mv-floor)/(ceiling-floor)]);
+  el('trace').querySelector('polyline').setAttribute('points',points.join(' '));
+  function renderReading(){
+    const row = capture[+replay.value];
+    const alarm = row.alarm === 'ALARM';
+    el('seq').textContent = 'SEQ '+row.seq;
+    el('mv').textContent = row.light_mv;
+    el('temp').textContent = row.temperature_c+' °C';
+    el('rh').textContent = row.humidity_percent+' % RH';
+    el('led').textContent = alarm ? '暗光告警' : '光照正常';
+    el('led').classList.toggle('on',alarm);
+    el('elapsed').textContent = row.seconds.toFixed(1)+' / '+endTime.toFixed(1)+' 秒';
+    replay.setAttribute('aria-valuetext',row.seconds.toFixed(1)+' 秒，'+row.light_mv+' 毫伏，'+el('led').textContent);
+    const dot=el('trace').querySelector('circle');
+    dot.setAttribute('cx',points[replay.value][0]);
+    dot.setAttribute('cy',points[replay.value][1]);
+  }
+  replay.addEventListener('input',renderReading);
+  renderReading();
+}

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="STM32F103C8T6 环境监测项目。查看实物演示、双传感器接线、暗光告警实测和 I²C 故障复盘。">
-  <meta name="theme-color" content="#102420">
+  <meta name="description" content="STM32F103C8T6 环境监测项目。观看实物演示、双传感器接线、暗光告警实测和 I²C 故障复盘。">
+  <meta name="theme-color" content="#f3f7fc">
   <title>STM32 环境监测终端</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/capture.js"></script>
@@ -13,7 +13,7 @@
 <body>
   <header class="masthead">
     <div class="wrap mast-inner">
-      <a class="brand" href="#top">STM32 <span>环境监测终端</span></a>
+      <a class="brand" href="#top">STM32 <span>嵌入式项目</span></a>
       <nav aria-label="页面导航"><a href="#demo">演示</a><a href="#wiring">接线</a><a href="#measurements">实测</a><a href="#debugging">排障</a></nav>
       <a class="repo-link" href="https://github.com/caohanguo25-bit/stm32-environment-monitor">GitHub 源码</a>
     </div>
@@ -22,14 +22,24 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">STM32F103C8T6 · 面包板原型</p>
-          <h1>环境监测<br class="desktop-break">终端</h1>
-          <p class="hero-description">采集温湿度与相对光照，在 OLED 上显示。环境光变暗时点亮板载灯，同时通过串口记录读数和告警状态。</p>
-          <div class="actions"><a class="button primary" href="#demo">查看实物演示</a><a class="button outline" href="#measurements">查看实测曲线</a></div>
+          <p class="eyebrow">STM32F103C8T6</p>
+          <h1>环境监测终端</h1>
+          <p class="hero-description">遮住光敏模块，板载灯就会亮起。OLED 同步显示温湿度、光敏电压和告警状态，电脑通过串口记录每一次变化。</p>
+          <div class="actions"><a class="button primary" href="#demo">观看实物演示</a><a class="button outline" href="#measurements">分析实测曲线</a></div>
         </div>
-        <figure class="hero-photo">
-          <img src="assets/hardware.jpg" width="720" height="650" alt="面包板原型实拍，OLED、光敏模块和开发板通过杜邦线连接">
-          <figcaption>实物联调 · OLED 与板载指示灯</figcaption>
+        <figure class="instrument">
+          <div class="pcb">
+            <div class="pads" aria-hidden="true"></div>
+            <div class="panel">
+              <div class="displayHead"><span id="seq">SEQ 1169</span><b id="led">暗光告警</b></div>
+              <div class="voltage"><strong id="mv">2984</strong> mV</div>
+              <svg id="trace" viewBox="0 0 400 82" aria-label="整段光敏电压实测波形" role="img"><polyline/><circle r="5"/></svg>
+              <div class="sensors"><span id="temp">26.79 °C</span><span id="rh">72.22 % RH</span></div>
+            </div>
+            <div class="pads" aria-hidden="true"></div>
+          </div>
+          <figcaption><label for="replay">拖动回放实测数据</label><output for="replay" id="elapsed"></output></figcaption>
+          <input id="replay" type="range" min="0" max="55" value="10">
         </figure>
       </div>
     </section>
